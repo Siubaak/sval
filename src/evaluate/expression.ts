@@ -578,7 +578,8 @@ export function* TemplateLiteral(node: acorn.TemplateLiteral, scope: Scope) {
     result += yield* TemplateElement(temEl, scope)
     expr = expressions.shift()
     if (expr) {
-      result += yield* evaluate(expr, scope)
+      // `+=` would call valueOf of an object instead of toString
+      result = result.concat(yield* evaluate(expr, scope))
     }
   }
 
@@ -625,7 +626,7 @@ export function* TaggedTemplateExpression(node: acorn.TaggedTemplateExpression, 
 }
 
 export function* TemplateElement(node: acorn.TemplateElement, scope: Scope) {
-  return node.value.raw
+  return node.value.cooked
 }
 
 export function* ClassExpression(node: acorn.ClassExpression, scope: Scope) {
