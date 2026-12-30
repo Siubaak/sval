@@ -40,6 +40,12 @@ export default class Scope {
   private catchParam: string = null
 
   /**
+   * Whether a function or class created in the scope may still use its variables
+   * @private
+   */
+  private captured: boolean = false
+
+  /**
    * Create a simulated scope
    * @param parent the parent scope along the scope chain (default: null)
    * @param isolated true for function scope or false for block scope (default: false)
@@ -50,6 +56,31 @@ export default class Scope {
   ) {
     this.parent = parent
     this.isolated = isolated
+  }
+
+  /**
+   * Note that a function or class is created in the scope
+   */
+  capture() {
+    let scope: Scope = this
+    while (scope && !scope.captured) {
+      scope.captured = true
+      scope = scope.parent
+    }
+  }
+
+  /**
+   * Get a scope for the next iteration of a loop, which is a copy
+   * if a function or class still uses the variables of this one
+   */
+  next(): Scope {
+    if (!this.captured) return this
+    const scope = new Scope(this.parent, this.isolated)
+    for (const name in this.context) {
+      const variable = this.context[name]
+      scope.context[name] = new Var(variable.kind, variable.get())
+    }
+    return scope
   }
 
   /**

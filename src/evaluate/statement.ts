@@ -312,11 +312,22 @@ export function* DoWhileStatement(node: acorn.DoWhileStatement, scope: Scope, op
 }
 
 export function* ForStatement(node: acorn.ForStatement, scope: Scope, options: LabelOptions = {}) {
-  const forScope = new Scope(scope)
-  
+  let forScope = new Scope(scope)
+
+  if (node.init) {
+    yield* evaluate(node.init, forScope)
+  }
+  // Each iteration has its own `let` variables,
+  // so that a closure keeps the values of the iteration it was created in
+  const ownLet = node.init && node.init.type === 'VariableDeclaration' && node.init.kind === 'let'
+  if (ownLet) {
+    forScope = forScope.next()
+  }
+
   for (
-    node.init ? yield* evaluate(node.init, forScope) : undefined;
+    ;
     node.test ? (yield* evaluate(node.test, forScope)) : true;
+    ownLet && (forScope = forScope.next()),
     node.update ? yield* evaluate(node.update, forScope) : undefined
   ) {
     const subScope = new Scope(forScope)
