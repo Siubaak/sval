@@ -139,6 +139,8 @@ export function createFunc(
     return createAnotherFunc(node, scope, options)
   }
 
+  scope.capture()
+
   const { superClass, construct, homeObject } = options
   const params = node.params
   const hasOwnUseStrict = node.body.type === 'BlockStatement'
@@ -297,6 +299,9 @@ export function* createClass(
   }
 
   const superClass = yield* evaluate(node.superClass, scope)
+
+  // for the initializers of fields
+  scope.capture()
 
   const methodBody = node.body.body
   const construct = function* (object: any) {

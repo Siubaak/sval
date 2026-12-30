@@ -2457,4 +2457,32 @@ describe('testing statement', () => {
       `)
     })
   })
+
+  it('should for statement have its own let variables in each iteration', async () => {
+    const interpreter = new Sval()
+    const code = `
+      const fns = []
+      for (let i = 0, j = 10; fns.push(() => ['test', i, j]), i < 3; i++, fns.push(() => ['update', i, j])) {
+        if (i === 1) continue
+        fns.push(() => ['body', i, j])
+        j++
+      }
+      for (let i = 0, f = () => i; i < 2; i++) fns.push(f)
+      for (var k = 0; k < 2; k++) fns.push(() => k)
+      return fns.map(fn => fn())
+    `
+    interpreter.run(`
+      exports.sync = (function () { ${code} })()
+      exports.async = (async function () { ${code} })()
+
+      const classes = []
+      for (let i = 0; i < 2; i++) classes.push(class { x = i })
+      exports.fields = classes.map(A => new A().x)
+    `)
+    expect(interpreter.exports.fields).toEqual([0, 1])
+    const expected = new Function(code)()
+    expect(expected[1]).toEqual(['body', 0, 11])
+    expect(interpreter.exports.sync).toEqual(expected)
+    expect(await interpreter.exports.async).toEqual(expected)
+  })
 })
