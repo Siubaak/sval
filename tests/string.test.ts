@@ -60,4 +60,17 @@ describe('testing string', () => {
       spread(...word)
     `)
   })
+
+  it('should support escapes and conversion to string in template literal', () => {
+    const interpreter = new Sval()
+    const code = '`a\\n\\t\\u0041\\x42\\u{43}\\`\\${}\\\\${ 1 }\\r\\\n${ obj }`'
+    interpreter.run(`
+      const obj = { toString() { return 'string' }, valueOf() { return 'value' } }
+      const raw = String.raw\`a\\n\`
+      exports.result = ${code}
+      exports.raw = raw
+    `)
+    expect(interpreter.exports.result).toBe('a\n\tAB' + 'C`${}\\1\rstring')
+    expect(interpreter.exports.raw).toBe('a\\n')
+  })
 })
