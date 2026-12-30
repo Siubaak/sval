@@ -93,6 +93,24 @@ describe('testing statement', () => {
     expect(interpreter.exports.a).toEqual([1, 2, 3])
   })
 
+  it('should for-in and for-of statement assign to a member expression', async () => {
+    const interpreter = new Sval()
+    interpreter.run(`
+      const o = {}, a = [], log = []
+      let n = 0
+      for (o.x of [1, 2]) log.push(o.x)
+      for (o['y'] in { p: 1, q: 2 }) log.push(o.y)
+      for (a[n++] of [3, 4]);
+      exports.sync = [log.slice(), a]
+      exports.async = (async () => {
+        for (o.z of [5]) log.push(o.z)
+        for await (o.z of [6]) log.push(o.z)
+      })().then(() => log)
+    `)
+    expect(interpreter.exports.sync).toEqual([[1, 2, 'p', 'q'], [3, 4]])
+    expect(await interpreter.exports.async).toEqual([1, 2, 'p', 'q', 5, 6])
+  })
+
   it('should for-await-of statement run normally', () => {
     return new Promise((done) => {
       const interpreter = new Sval()
