@@ -1,8 +1,9 @@
 import { RETURN, SUPER, NOCTOR, CLSCTOR, NEWTARGET, SUPERCALL, STRICT, STRICT_FN, ASYNCGEN, AWAIT } from '../share/const.ts'
-import { VariableDeclaration, ClassBody, PropertyDefinition } from './declaration.ts'
+import { VariableDeclaration, ClassBody } from './declaration.ts'
 import { define, assign, inherits, callSuper, getProto } from '../share/util.ts'
 import { runAsync, runAsyncOptions } from '../share/async.ts'
 import { Identifier } from '../evaluate_n/identifier.ts'
+import { PropertyDefinition } from '../evaluate_n/declaration.ts'
 import { BlockStatement } from './statement.ts'
 import Scope from '../scope/index.ts'
 import evaluate from './index.ts'
@@ -124,7 +125,7 @@ export function* pattern(node: acorn.Pattern, scope: Scope, options: PatternOpti
 }
 
 export interface CtorOptions {
-  construct?: (object: any) => Generator | void
+  construct?: (object: any) => void
   superClass?: (...args: any[]) => any
   homeObject?: any // the object literal owning a method, for super property access
 }
@@ -166,7 +167,7 @@ export function createFunc(
         // super in an object literal method refers to the home object's prototype
         subScope.const(SUPER, { get prototype() { return getProto(homeObject) } })
       } else if (construct) {
-        yield* construct(this) as Generator
+        construct(this)
       }
     }
 
@@ -299,18 +300,20 @@ export function* createClass(
   const superClass = yield* evaluate(node.superClass, scope)
 
   const methodBody = node.body.body
-  const construct = function* (object: any) {
+  // Constructors are called with `new`, so they and the field initializers they run
+  // can't be generators, even if the class is defined in an async or generator function
+  const construct = function (object: any) {
     for (let i = 0; i < methodBody.length; i++) {
       const def = methodBody[i]
       if (def.type === 'PropertyDefinition' && !def.static) {
-        yield* PropertyDefinition(def, scope, { klass: object, superClass })
+        PropertyDefinition(def, scope, { klass: object, superClass })
       }
     }
   }
 
-  let klass = function* () {
+  let klass = function () {
     const inst = superClass ? callSuper(this, superClass) : this
-    yield* construct(inst)
+    construct(inst)
     return inst
   }
   for (let i = 0; i < methodBody.length; i++) {

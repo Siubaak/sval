@@ -491,7 +491,7 @@ export function* CallExpression(node: acorn.CallExpression, scope: Scope) {
       throw new ReferenceError('Super constructor may only be called once')
     }
     const inst = callSuper(object, func, args)
-    yield* construct(inst)
+    construct(inst)
     scope.find('this').set(inst)
     scope.find(SUPERCALL).set(true)
     return inst

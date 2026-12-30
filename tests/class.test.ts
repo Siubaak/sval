@@ -600,4 +600,28 @@ describe('testing class', () => {
       expect(B.l).toEqual([3, 4])
     `)
   })
+
+  it('should create instances of classes defined in async and generator functions', async () => {
+    const interpreter = new Sval()
+    interpreter.run(`
+      async function inAsync() {
+        class A { #x = 1; y = 2; getX() { return this.#x } }
+        class B extends A { z = this.y + 1; self = () => this }
+        class C extends B { w = 4; constructor() { super(); this.v = this.w + 1 } }
+        const b = new B()
+        const c = new C()
+        return [new A().getX(), b.y, b.z, b.self() === b, b instanceof A, c.getX(), c.z, c.w, c.v]
+      }
+      function* inGenerator() {
+        class A { x = 1 }
+        yield new A().x
+        class B { x = 2; constructor() { this.y = this.x + 1 } }
+        yield new B().y
+      }
+      exports.inAsync = inAsync()
+      exports.inGenerator = [...inGenerator()]
+    `)
+    expect(await interpreter.exports.inAsync).toEqual([1, 2, 3, true, true, 1, 3, 4, 5])
+    expect(interpreter.exports.inGenerator).toEqual([1, 3])
+  })
 })
