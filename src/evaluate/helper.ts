@@ -5,6 +5,7 @@ import { runAsync, runAsyncOptions } from '../share/async.ts'
 import { Identifier } from '../evaluate_n/identifier.ts'
 import { BlockStatement } from './statement.ts'
 import Scope from '../scope/index.ts'
+import { MemberExpression } from './expression.ts'
 import evaluate from './index.ts'
 import * as acorn from 'acorn'
 
@@ -353,6 +354,9 @@ export function* ForXHandler(
     yield* VariableDeclaration(left, subScope, { feed: value })
   } else if (left.type === 'Identifier') {
     const variable = yield* Identifier(left, scope, { getVar: true })
+    variable.set(value)
+  } else if (left.type === 'MemberExpression') {
+    const variable = yield* MemberExpression(left, scope, { getVar: true })
     variable.set(value)
   } else {
     yield* pattern(left, scope, { feed: value })
